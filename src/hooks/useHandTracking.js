@@ -76,6 +76,7 @@ export function useHandTracking() {
 
     return {
       handLandmarks: handResult.landmarks ?? [],
+      handedness: handResult.handedness ?? [],
       faceLandmarks: faceResult.faceLandmarks ?? [],
     }
   }, [])

@@ -4,6 +4,7 @@ const THUMB_TIP = 4
 const INDEX_MCP = 5
 const INDEX_PIP = 6
 const INDEX_TIP = 8
+const MIDDLE_MCP = 9
 const MIDDLE_PIP = 10
 const MIDDLE_TIP = 12
 const RING_PIP = 14
@@ -32,37 +33,77 @@ function isFolded(landmarks, tipIdx, pipIdx) {
 }
 
 /**
- * Nhận diện cử chỉ "bắn tơ nhện": ngón trỏ + út duỗi thẳng,
- * ngón giữa + áp út gập vào lòng bàn tay, ngón cái gập ngang qua lòng bàn tay.
- * Trả về null nếu không khớp, hoặc { origin, direction } (toạ độ chuẩn hoá 0..1)
- * nếu khớp — origin là gốc bắn, direction là vector đơn vị hướng bắn.
+ * Tính trạng thái duỗi/gập của từng ngón một lần cho mỗi frame, để các hàm
+ * nhận diện cử chỉ phía dưới tái sử dụng thay vì tính lại nhiều lần.
  */
-export function detectWebShooterGesture(landmarks) {
-  if (!landmarks || landmarks.length < 21) return null
-
-  const indexExtended = isExtended(landmarks, INDEX_TIP, INDEX_PIP)
-  const pinkyExtended = isExtended(landmarks, PINKY_TIP, PINKY_PIP)
-  const middleFolded = isFolded(landmarks, MIDDLE_TIP, MIDDLE_PIP)
-  const ringFolded = isFolded(landmarks, RING_TIP, RING_PIP)
-
+function getHandShape(landmarks) {
+  const thumbOut =
+    dist(landmarks[THUMB_TIP], landmarks[PINKY_MCP]) >
+    dist(landmarks[INDEX_MCP], landmarks[PINKY_MCP]) * 0.95
   const thumbTuckedIn =
     dist(landmarks[THUMB_TIP], landmarks[PINKY_MCP]) <
     dist(landmarks[INDEX_MCP], landmarks[PINKY_MCP]) * 0.8
 
-  if (!(indexExtended && pinkyExtended && middleFolded && ringFolded && thumbTuckedIn)) {
-    return null
-  }
-
-  const wrist = landmarks[WRIST]
-  const indexTip = landmarks[INDEX_TIP]
-  const indexMcp = landmarks[INDEX_MCP]
-
-  const dirX = indexTip.x - wrist.x
-  const dirY = indexTip.y - wrist.y
-  const len = Math.hypot(dirX, dirY) || 1
-
   return {
-    origin: { x: indexMcp.x, y: indexMcp.y },
-    direction: { x: dirX / len, y: dirY / len },
+    thumbOut,
+    thumbTuckedIn,
+    indexExt: isExtended(landmarks, INDEX_TIP, INDEX_PIP),
+    middleExt: isExtended(landmarks, MIDDLE_TIP, MIDDLE_PIP),
+    ringExt: isExtended(landmarks, RING_TIP, RING_PIP),
+    pinkyExt: isExtended(landmarks, PINKY_TIP, PINKY_PIP),
+    indexFold: isFolded(landmarks, INDEX_TIP, INDEX_PIP),
+    middleFold: isFolded(landmarks, MIDDLE_TIP, MIDDLE_PIP),
+    ringFold: isFolded(landmarks, RING_TIP, RING_PIP),
+    pinkyFold: isFolded(landmarks, PINKY_TIP, PINKY_PIP),
   }
+}
+
+function palmCenter(landmarks) {
+  const p = landmarks[MIDDLE_MCP]
+  return { x: p.x, y: p.y }
+}
+
+/**
+ * Phân loại cử chỉ tay hiện tại thành một trong 3 hành động, ưu tiên theo thứ
+ * tự dưới đây (mỗi cử chỉ có hình dạng bàn tay khác biệt rõ rệt để tránh
+ * nhầm lẫn):
+ *
+ * 1. "shoot"     — cái + trỏ + út duỗi ra, giữa + áp út gập vào lòng bàn tay
+ *                   → bắn tơ theo hướng cổ tay.
+ * 2. "mask-on"    — xoè cả bàn tay (cả 4 ngón duỗi) → bật mặt nạ.
+ * 3. "mask-off"    — nắm đấm (cả 4 ngón + cái đều gập) → tắt mặt nạ.
+ *
+ * Trả về null nếu không khớp cử chỉ nào, hoặc { type, origin, direction? }.
+ */
+export function classifyGesture(landmarks) {
+  if (!landmarks || landmarks.length < 21) return null
+
+  const s = getHandShape(landmarks)
+
+  if (s.thumbOut && s.indexExt && s.pinkyExt && s.middleFold && s.ringFold) {
+    // Gốc bắn đặt ở cổ tay (đúng vị trí web-shooter đeo trên tay), hướng bắn
+    // tính theo trục cổ tay → điểm giữa 2 đầu ngón trỏ + út đang chỉ.
+    const wrist = landmarks[WRIST]
+    const indexTip = landmarks[INDEX_TIP]
+    const pinkyTip = landmarks[PINKY_TIP]
+    const tipMid = { x: (indexTip.x + pinkyTip.x) / 2, y: (indexTip.y + pinkyTip.y) / 2 }
+    const dirX = tipMid.x - wrist.x
+    const dirY = tipMid.y - wrist.y
+    const len = Math.hypot(dirX, dirY) || 1
+    return {
+      type: 'shoot',
+      origin: { x: wrist.x, y: wrist.y },
+      direction: { x: dirX / len, y: dirY / len },
+    }
+  }
+
+  if (s.indexExt && s.middleExt && s.ringExt && s.pinkyExt) {
+    return { type: 'mask-on', origin: palmCenter(landmarks) }
+  }
+
+  if (s.indexFold && s.middleFold && s.ringFold && s.pinkyFold && s.thumbTuckedIn) {
+    return { type: 'mask-off', origin: palmCenter(landmarks) }
+  }
+
+  return null
 }
