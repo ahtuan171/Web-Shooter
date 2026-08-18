@@ -1,49 +1,38 @@
 # Web-Shooter 🕸️
 
-Website nhận diện cử chỉ tay bằng computer vision ngay trong trình duyệt: đưa
-tay lên tạo hình cử chỉ "bắn tơ" kinh điển để bắn ra một sợi tơ nhện theo
-đúng hướng tay bạn chỉ, kèm mặt nạ siêu anh hùng nhện — thiết kế gốc, tự vẽ.
+A browser-based computer vision web application that detects hand gestures in real time: strike the classic web-slinging hand pose to shoot a web line in the exact direction you are pointing, complete with an original, hand-drawn spider superhero mask.
 
-Toàn bộ xử lý hình ảnh diễn ra **cục bộ trên trình duyệt** (MediaPipe Tasks
-Vision chạy bằng WebAssembly) — không video nào được tải lên máy chủ.
+All vision processing runs **locally in your browser** via MediaPipe Tasks Vision powered by WebAssembly — zero video data is ever uploaded to a server.
 
-## Tính năng
+## Features
 
-- Landing page giới thiệu, xin quyền camera khi bấm "Bắt đầu".
-- Nhận diện 21 điểm mốc trên bàn tay theo thời gian thực để phát hiện cử chỉ
-  bắn tơ (ngón trỏ + út duỗi, ngón giữa + áp út gập, ngón cái gập vào lòng
-  bàn tay).
-- Hiệu ứng tơ nhện bắn ra từ cổ tay theo hướng ngón trỏ chỉ, kèm âm thanh
-  "thwip" tổng hợp bằng Web Audio API.
-- Mặt nạ siêu anh hùng nhện phủ lên khuôn mặt qua face tracking — hình dạng,
-  hoạ tiết và bảng màu đều là thiết kế gốc, không dùng logo/bộ đồ/màu sắc
-  của Marvel/Sony.
+* Landing page with an introduction, requesting camera access upon clicking "Start".
+* Real-time 21-hand-landmark tracking to detect the web-slinging gesture (index and pinky extended, middle and ring fingers curled, thumb folded inward).
+* Dynamic web-shooting visual effects emitting from the wrist along the index finger's trajectory, paired with a synthesized "thwip" sound effect built with the Web Audio API.
+* Spider superhero mask overlaid via face tracking — with an original custom shape, pattern, and color palette free of Marvel/Sony copyrighted logos, suits, or color schemes.
 
-## Công nghệ
+## Tech Stack
 
-- [React](https://react.dev/) + [Vite](https://vite.dev/)
-- [`@mediapipe/tasks-vision`](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
-  (`HandLandmarker` + `FaceLandmarker`)
+* [React](https://react.dev/) + [Vite](https://vite.dev/)
+* [`@mediapipe/tasks-vision`](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) (`HandLandmarker` + `FaceLandmarker`)
 
-## Chạy dự án
+## Getting Started
 
 ```bash
 npm install
 npm run dev
+
 ```
 
-Mở trình duyệt tại địa chỉ được in ra (mặc định `http://localhost:5173`).
-Cần trình duyệt hỗ trợ WebAssembly + `getUserMedia` (Chrome/Edge/Firefox bản
-mới) và kết nối mạng ở lần chạy đầu để tải mô hình nhận diện qua CDN.
+Open your browser at the displayed local URL (default: `http://localhost:5173`).
+Requires a browser with WebAssembly + `getUserMedia` support (modern versions of Chrome, Edge, or Firefox) and an active internet connection on the initial run to fetch vision models via CDN.
 
 ```bash
-npm run build   # build production vào thư mục dist/
-npm run lint    # chạy oxlint
+npm run build   # build production bundle into dist/
+npm run lint    # run oxlint
+
 ```
 
-## Ghi chú bản quyền
+## Disclaimer & Copyright
 
-Đây là dự án phi lợi nhuận, lấy cảm hứng từ thể loại siêu anh hùng nhện. Mặt
-nạ và hiệu ứng trong ứng dụng là thiết kế gốc, không sử dụng logo, hình ảnh
-hay tài sản thuộc bản quyền của Marvel/Sony, và không liên kết hay đại diện
-cho các đơn vị này.
+This is a non-commercial project inspired by the spider superhero genre. The mask, assets, and visual effects are original designs. This project does not use copyrighted logos, images, or assets belonging to Marvel or Sony, nor is it affiliated with, endorsed by, or representative of these entities.
